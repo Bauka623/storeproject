@@ -1,0 +1,58 @@
+pipeline {
+    agent any
+
+    environment {
+        COMPOSE_FILE = 'docker-compose.yml'
+        COMPOSE_TEST_FILE = 'docker-compose.test.yml'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                echo "Checked out branch: ${env.BRANCH_NAME}"
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh '''
+                    docker compose -f ${COMPOSE_TEST_FILE} build api
+                    docker compose -f ${COMPOSE_TEST_FILE} run --rm api
+                '''
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh 'docker compose -f ${COMPOSE_FILE} build --no-cache api frontend'
+            }
+        }
+
+        stage('Deploy') {
+            when {
+                branch 'main'
+            }
+            steps {
+                sh '''
+                    docker compose -f ${COMPOSE_FILE} up -d --no-deps api frontend
+                    docker compose -f ${COMPOSE_FILE} ps
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+                docker compose -f ${COMPOSE_TEST_FILE} down -v --remove-orphans || true
+            '''
+        }
+        success {
+            echo "Pipeline completed successfully on branch ${env.BRANCH_NAME}"
+        }
+        failure {
+            echo "Pipeline FAILED on branch ${env.BRANCH_NAME}"
+        }
+    }
+}

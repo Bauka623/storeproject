@@ -1,0 +1,37 @@
+version: "3.9"
+
+networks:
+  test-net:
+    driver: bridge
+
+services:
+  postgres-test:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: shopdb_test
+      POSTGRES_USER: shop_user
+      POSTGRES_PASSWORD: testpassword
+    networks:
+      - test-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop_user -d shopdb_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://shop_user:testpassword@postgres-test:5432/shopdb_test
+      SECRET_KEY: test-secret-key-for-ci-only-32chars
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      N8N_WEBHOOK_URL: http://localhost:5678
+    networks:
+      - test-net
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    command: ["pytest", "tests/", "-v", "--tb=short", "-x"]

@@ -1,0 +1,26 @@
+---
+- name: Install ufw
+  apt:
+    name: ufw
+    state: present
+
+- name: Set ufw default incoming policy to deny
+  ufw:
+    direction: incoming
+    policy: deny
+
+- name: Set ufw default outgoing policy to allow
+  ufw:
+    direction: outgoing
+    policy: allow
+
+- name: Allow specified ports
+  ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ ufw_allowed_ports }}"
+
+- name: Enable ufw
+  ufw:
+    state: enabled

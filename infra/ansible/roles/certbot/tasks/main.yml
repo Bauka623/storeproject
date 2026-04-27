@@ -1,0 +1,31 @@
+---
+- name: Install certbot and nginx plugin
+  apt:
+    name:
+      - certbot
+      - python3-certbot-nginx
+    state: present
+    update_cache: yes
+
+- name: Obtain Let's Encrypt certificate (webroot)
+  command: >
+    certbot certonly
+    --webroot
+    --webroot-path /var/www/certbot
+    --email {{ certbot_email }}
+    --agree-tos
+    --no-eff-email
+    -d {{ domain_name }}
+    --non-interactive
+  args:
+    creates: /etc/letsencrypt/live/{{ domain_name }}/fullchain.pem
+
+- name: Set up certbot auto-renew cron
+  cron:
+    name: "certbot renew"
+    minute: "0"
+    hour: "3"
+    weekday: "1"
+    job: "certbot renew --quiet --post-hook 'docker compose -f /opt/shop/docker-compose.yml exec nginx nginx -s reload'"
+    user: root
+    state: present

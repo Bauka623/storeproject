@@ -1,0 +1,38 @@
+---
+# =============================================================================
+# site.yml — главный плейбук для настройки сервера интернет-магазина
+#
+# Использование:
+#   ansible-playbook site.yml -i inventory/hosts.yml --vault-password-file ~/.vault_pass
+#
+# Проверка синтаксиса:
+#   ansible-playbook --syntax-check site.yml -i inventory/hosts.yml
+# =============================================================================
+
+- name: Configure shop server
+  hosts: shop_vm
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - group_vars/all/vars.yml
+    - group_vars/all/vault.yml
+
+  roles:
+    - role: common
+      tags: [common, base]
+
+    - role: firewall
+      tags: [firewall, security]
+
+    - role: fail2ban
+      tags: [fail2ban, security]
+
+    - role: docker
+      tags: [docker]
+
+    - role: certbot
+      tags: [certbot, ssl]
+
+    - role: deploy
+      tags: [deploy, app]

@@ -1,0 +1,30 @@
+---
+# ── Общие настройки ───────────────────────────────────────────────────────────
+timezone: "Europe/Moscow"
+app_user: "shopuser"
+app_group: "shopuser"
+repo_url: "https://github.com/your-org/shop.git"
+repo_dest: "/opt/shop"
+repo_branch: "main"
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+docker_compose_version: "2.24.0"
+
+# ── Домен ─────────────────────────────────────────────────────────────────────
+domain_name: "yourdomain.com"
+certbot_email: "admin@yourdomain.com"
+
+# ── Firewall (ufw) ────────────────────────────────────────────────────────────
+ufw_allowed_ports:
+  - "22"
+  - "80"
+  - "443"
+
+# ── Fail2Ban ──────────────────────────────────────────────────────────────────
+fail2ban_ssh_maxretry: 5
+fail2ban_ssh_findtime: 60
+fail2ban_ssh_bantime: 600
+
+# ── Резервное копирование ─────────────────────────────────────────────────────
+backup_dir: "/var/backups/shop"
+backup_retention_days: 7

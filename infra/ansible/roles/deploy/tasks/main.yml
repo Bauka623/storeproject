@@ -1,0 +1,65 @@
+---
+- name: Ensure app directory exists
+  file:
+    path: "{{ repo_dest }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0755'
+
+- name: Clone or update repository
+  git:
+    repo: "{{ repo_url }}"
+    dest: "{{ repo_dest }}"
+    version: "{{ repo_branch }}"
+    force: yes
+  become_user: "{{ app_user }}"
+
+- name: Deploy .env file from vault variables
+  template:
+    src: env.j2
+    dest: "{{ repo_dest }}/.env"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0600'
+
+- name: Create backup directory
+  file:
+    path: "{{ backup_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Deploy backup script
+  copy:
+    src: "{{ repo_dest }}/scripts/backup.sh"
+    dest: /usr/local/bin/shop-backup.sh
+    owner: root
+    group: root
+    mode: '0750'
+    remote_src: yes
+
+- name: Set up backup cron job
+  cron:
+    name: "shop database backup"
+    minute: "0"
+    hour: "2"
+    job: "BACKUP_DIR={{ backup_dir }} POSTGRES_HOST=localhost PGPASSWORD={{ vault_postgres_password }} /usr/local/bin/shop-backup.sh"
+    user: root
+    state: present
+
+- name: Pull Docker images and start services
+  community.docker.docker_compose_v2:
+    project_src: "{{ repo_dest }}"
+    state: present
+    pull: always
+  become_user: "{{ app_user }}"
+  ignore_errors: yes
+
+- name: Fallback — start with docker compose CLI
+  command: docker compose up -d
+  args:
+    chdir: "{{ repo_dest }}"
+  become_user: "{{ app_user }}"
+  when: false  # используется только если модуль docker_compose_v2 недоступен

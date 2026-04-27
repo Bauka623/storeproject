@@ -1,0 +1,22 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: telegram
+  group_wait: 10s
+  group_interval: 5m
+  repeat_interval: 1h
+  group_by: ['alertname', 'instance']
+
+receivers:
+  - name: telegram
+    webhook_configs:
+      - url: 'http://localhost:9999/placeholder'
+        send_resolved: true
+
+inhibit_rules:
+  - source_match:
+      severity: critical
+    target_match:
+      severity: warning
+    equal: ['alertname', 'instance']

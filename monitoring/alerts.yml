@@ -1,0 +1,49 @@
+groups:
+  - name: host_alerts
+    rules:
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU > 85% на {{ $labels.instance }}"
+          description: "Загрузка CPU: {{ $value | printf \"%.1f\" }}% (порог: 85%)"
+
+      - alert: HighDiskUsage
+        expr: (node_filesystem_size_bytes{fstype!~"tmpfs|overlay"} - node_filesystem_free_bytes{fstype!~"tmpfs|overlay"}) / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"} * 100 > 90
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Диск > 90% на {{ $labels.instance }} ({{ $labels.mountpoint }})"
+          description: "Использование диска: {{ $value | printf \"%.1f\" }}% (порог: 90%)"
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RAM > 90% на {{ $labels.instance }}"
+          description: "Использование памяти: {{ $value | printf \"%.1f\" }}%"
+
+  - name: api_alerts
+    rules:
+      - alert: APIHighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокий процент ошибок API (> 5%)"
+          description: "Процент 5xx ответов: {{ $value | printf \"%.2f\" }}"
+
+      - alert: APIDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API недоступен"
+          description: "Сервис API не отвечает на scrape-запросы Prometheus"
